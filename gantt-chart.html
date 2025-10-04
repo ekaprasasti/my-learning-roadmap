@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Learning Plan Gantt Chart</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+
+        .filters {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+        }
+
+        .filter-group {
+            display: inline-block;
+            margin-right: 20px;
+            margin-bottom: 10px;
+        }
+
+        label {
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        select, input {
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .chart-container {
+            overflow-x: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: white;
+        }
+
+        .gantt-chart {
+            background-color: white;
+        }
+
+        .task-row {
+            cursor: pointer;
+        }
+
+        .task-row:hover .task-label-bg {
+            fill: #f0f8ff;
+        }
+
+        .task-bar {
+            rx: 3;
+            ry: 3;
+        }
+
+        .task-text {
+            font-size: 11px;
+            fill: white;
+            font-weight: bold;
+        }
+
+        .task-label-bg {
+            fill: #ffffff;
+            stroke: #e0e0e0;
+            stroke-width: 1;
+        }
+
+        .topic-label {
+            font-size: 14px;
+            font-weight: bold;
+            fill: #333;
+        }
+
+        .subtopic-label {
+            font-size: 12px;
+            fill: #555;
+            font-weight: 600;
+        }
+
+        .task-label {
+            font-size: 11px;
+            fill: #666;
+        }
+
+        .axis-text {
+            font-size: 11px;
+            fill: #666;
+        }
+
+        .grid-line {
+            stroke: #e0e0e0;
+            stroke-width: 1;
+        }
+
+        .month-header {
+            font-size: 14px;
+            font-weight: bold;
+            fill: #333;
+        }
+
+        .week-header {
+            font-size: 12px;
+            fill: #666;
+        }
+
+        .row-separator {
+            stroke: #e0e0e0;
+            stroke-width: 1;
+        }
+
+        .topic-row {
+            fill: #f8f9fa;
+            stroke: #e0e0e0;
+            stroke-width: 1;
+        }
+
+        .subtopic-row {
+            fill: #ffffff;
+            stroke: #e0e0e0;
+            stroke-width: 1;
+        }
+
+        .topic-algorithms { fill: #FF6B6B; }
+        .topic-machine-learning { fill: #4ECDC4; }
+        .topic-programming-language { fill: #45B7D1; }
+        .topic-data-applications { fill: #96CEB4; }
+        .topic-operating-system { fill: #FFEAA7; }
+        .topic-mathematics { fill: #DDA0DD; }
+        .topic-system-design { fill: #FDA7DF; }
+
+        .legend {
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+        }
+
+        .legend-color {
+            width: 15px;
+            height: 15px;
+            margin-right: 5px;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Learning Plan Gantt Chart (2025-2026)</h1>
+        
+        <div class="filters">
+            <div class="filter-group">
+                <label for="monthFilter">Filter by Month:</label>
+                <select id="monthFilter">
+                    <option value="all">All Months</option>
+                    <option value="October">October</option>
+                    <option value="November">November</option>
+                    <option value="December">December</option>
+                    <option value="January">January</option>
+                    <option value="February">February</option>
+                    <option value="March">March</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="weekFilter">Filter by Week:</label>
+                <select id="weekFilter">
+                    <option value="all">All Weeks</option>
+                    <option value="1 & 2">Week 1 & 2</option>
+                    <option value="3 & 4">Week 3 & 4</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label for="topicFilter">Filter by Topic:</label>
+                <select id="topicFilter">
+                    <option value="all">All Topics</option>
+                    <option value="algorithms">Algorithms</option>
+                    <option value="machine-learning">Machine Learning</option>
+                    <option value="programming-language">Programming Language</option>
+                    <option value="data-applications">Data Applications</option>
+                    <option value="operating-system">Operating System</option>
+                    <option value="mathematics">Mathematics</option>
+                    <option value="system-design">System Design</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label for="searchFilter">Search:</label>
+                <input type="text" id="searchFilter" placeholder="Search tasks...">
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <svg id="gantt-chart" class="gantt-chart"></svg>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color topic-algorithms"></div>
+                <span>Algorithms</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color topic-machine-learning"></div>
+                <span>Machine Learning</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color topic-programming-language"></div>
+                <span>Programming Language</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color topic-data-applications"></div>
+                <span>Data Applications</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color topic-operating-system"></div>
+                <span>Operating System</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color topic-mathematics"></div>
+                <span>Mathematics</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color topic-system-design"></div>
+                <span>System Design</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Parse CSV data
+        const csvData = `;;October;;November;;December;;January;;February;;March;
+;;1 & 2;3 & 4;1 & 2;3 & 4;1 & 2;3 & 4;1 & 2;3 & 4;1 & 2;3 & 4;1 & 2;3 & 4
+Algorithms;Union-Find;Dynamic Connectivity;;;;;;;;;;;
+;;Quick find;;;;;;;;;;;
+;;Quick Union;;;;;;;;;;;
+;;Quick Union Improvement;;;;;;;;;;;
+;;Union-Find Applications;;;;;;;;;;;
+;Analysis of Algorithms;Analysis of Algorithms Introduction;;;;;;;;;;;
+;;Observations;;;;;;;;;;;
+;;Mathematical Models;;;;;;;;;;;
+;;Order-of-Growth Classification;;;;;;;;;;;
+;Stacks and Queues;;Stacks;;;;;;;;;;
+;;;Resizing Arrays;;;;;;;;;;
+;;;Queues;;;;;;;;;;
+;;;Generics;;;;;;;;;;
+;;;Iterators;;;;;;;;;;
+;Elementary Sort;;Sorting Intorduction;;;;;;;;;;
+;;;Selection Sort;;;;;;;;;;
+;;;Insertion Sort;;;;;;;;;;
+;;;Shell sort;;;;;;;;;;
+;Merge Sort;;;Mergesort;;;;;;;;;
+;;;;Bottom-up Merge Sort;;;;;;;;;
+;;;;Sorting Complexity;;;;;;;;;
+;;;;Comparators;;;;;;;;;
+;Quick Sort;;;Quicksort;;;;;;;;;
+;;;;Selection;;;;;;;;;
+;;;;Duplicate Keys;;;;;;;;;
+;;;;System Sorts;;;;;;;;;
+;Symbol Tabes;;;;Symbol Table API;;;;;;;;
+;;;;;Elementary Implemetations;;;;;;;;
+;;;;;Binary Search Trees;;;;;;;;
+;;;;;Ordered Operations in BSTs;;;;;;;;
+;Balanced Search Trees;;;;2−3 Search Trees;;;;;;;;
+;;;;;Red-Black BSTs;;;;;;;;
+;Undirected Graphs;;;;;Introduction to Graphs;;;;;;;
+;;;;;;Graphs API;;;;;;;
+;;;;;;Depth-First Search;;;;;;;
+;;;;;;Breadth-First Search;;;;;;;
+;;;;;;Connected Components;;;;;;;
+;Directed Graphs;;;;;;;Intorduction to Digraphs;;;;;
+;;;;;;;;Digraph Search;;;;;
+;;;;;;;;Topological Sort;;;;;
+;Minimum Spanning Trees;;;;;;;;Kruskal's Algorithm;;;;
+;;;;;;;;;Prim's Algorithm;;;;
+;Maximum Flow and Minimum Cut;;;;;;;;;Ford-Fulkerson Algorithms;;;
+;;;;;;;;;;Maxflow-Mincut Theorem;;;
+;;;;;;;;;;Maxflow Applications;;;
+;Radix Sorts;;;;;;;;;;LSD Radix Sort;;
+;;;;;;;;;;;MSD Radix Sort;;
+;Tries;;;;;;;;;;R-way Tries;;
+;;;;;;;;;;;Ternary Search Tries;;
+Machine Learning;Introduction to Machine Learning;Supervised Learning part 1;;;;;;;;;;;
+;;Supervised Learning part 2;;;;;;;;;;;
+;;Linear regression model part 1;;;;;;;;;;;
+;;Linear regression model part 2;;;;;;;;;;;
+;;Cost function formula;;;;;;;;;;;
+;;Cost function intuition;;;;;;;;;;;
+;;;Gradient descent;;;;;;;;;;
+;;;Implementing Gradient descent;;;;;;;;;;
+;;;Gradient descent intuition;;;;;;;;;;
+;;;Learning rate;;;;;;;;;;
+;;;Gradient descent for linear regression;;;;;;;;;;
+;Classification;;;Motivations;;;;;;;;;
+;;;;Logistic regression;;;;;;;;;
+;;;;Decision boundry;;;;;;;;;
+;;;;Cost function for logistic regression;;;;;;;;;
+;;;;Gradient Descent Implementation;;;;;;;;;
+;Neural Networks;;;;Neuros and the brain;;;;;;;;
+;;;;;Demand Prediction;;;;;;;;
+;;;;;Neural network layer;;;;;;;;
+;;;;;More complex neural networks;;;;;;;;
+;;;;;Building a neural network;;;;;;;;
+;Neural Networks Training;;;;;Training Details;;;;;;;
+;;;;;;Multicalss;;;;;;;
+;;;;;;Softmax;;;;;;;
+;;;;;;Advanced Optimization;;;;;;;
+;Decision Trees;;;;;;;Decision tree model;;;;;
+;;;;;;;;Choosing a split;;;;;
+;;;;;;;;Random forest algorithm;;;;;
+;;;;;;;;XGBoost;;;;;
+;Unsupervised Learning;;;;;;;;What is clustering?;;;;
+;;;;;;;;;K-means intuition;;;;
+;;;;;;;;;K-means algorithm;;;;
+;;;;;;;;;Gaussian (normal) distribution;;;;
+;;;;;;;;;Anomaly detection algorithm;;;;
+;Recommender System;;;;;;;;;Collaborative filtering algorithm;;;
+;;;;;;;;;;Collaborative filtering vs Content-based filtering;;;
+;;;;;;;;;;Deep learning for content-based filtering;;;
+;Reinforcement learning;;;;;;;;;;What is Reinforcement Learning;;
+;;;;;;;;;;;State-action value function definition;;
+;;;;;;;;;;;State-action value function example;;
+;;;;;;;;;;;Bellman Equation;;
+Programming Language;SML Basic;Evaluation on Paper;;;;;;;;;;;
+;;Abstract Syntax;;;;;;;;;;;
+;;Defining the Evaluator;;;;;;;;;;;
+;Racket;;;Extending the AST;;;;;;;;;
+;;;;Design space of conditionals;;;;;;;;;
+;;;;Implementing Conditionals;;;;;;;;;
+;;;;Syntax for Local Binding;;;;;;;;;
+;;;;Static Scoping;;;;;;;;;
+;;;;Caching Substitution;;;;;;;;;
+;;;;Functions in the language;;;;;;;;;
+;;;;Evaluating Functions;;;;;;;;;
+;;;;Return to static page;;;;;;;;;
+;OOP;;;;;What is an Object?;;;;;;;
+;;;;;;"The ""Object"" Pattern";;;;;;;
+;;;;;;"The ""Class"" Pattern";;;;;;;
+;;;;;;State;;;;;;;
+;;;;;;Private Members;;;;;;;
+;;;;;;Self-Reference Using Mutation;;;;;;;
+;;;;;;Dynamic Dispatch;;;;;;;
+;;;;;;Macros By Example;;;;;;;
+Data Applications;Storage and Retrieval;;;;Storage and Retrieval chapter;;;;;;;;
+;;;;;LSM-Trees vs B-Trees;;;;;;;;
+;;;;;Column vs Row storage;;;;;;;;
+;;;;;Indexes and query optimization;;;;;;;;
+;Distributed Data;;;;;;;;Replication strategies;;;;
+;;;;;;;;;Partitioning methods;;;;
+;;;;;;;;;Consistency models;;;;
+;Derived Data;;;;;;;;;Batch Processing (Map Reduce);;;
+;;;;;;;;;;Stream Processing (Kafka, Flink);;;
+;;;;;;;;;;Lambda vs Kappa architecture;;;
+Operating System;Virtualization;;The Abstraction: The Process;;;;;;;;;;
+;;;Interlude: Process API;;;;;;;;;;
+;;;Mechanism: Limited Direct Execution;;;;;;;;;;
+;;;Scheduling: Introduction;;;;;;;;;;
+;Concurrency;;;;;;;Concurrency: An Introduction;;;;;
+;;;;;;;;Interlude: Thread API;;;;;
+;;;;;;;;Locks;;;;;
+;;;;;;;;Condition Variables;;;;;
+;;;;;;;;Common Concurrency Problems;;;;;
+Mathematics;;;;;;;Introduction and Proofs;;;;;;
+;;;;;;;Induction;;;;;;
+;;;;;;;Graph Theory and Coloring;;;;;;
+;;;;;;;Counting Rules I;;;;;;
+System Design;Scalability;;;;;;PoC Use Case 1;;;;;;
+;;;;;;;PoC Use Case 2;;;;;;
+;;;;;;;PoC Use Case 3;;;;;;
+;;;;;;;PoC Use Case 4;;;;;;
+;Availability;;;;;;;;PoC Use Case 1;;;;
+;;;;;;;;;PoC Use Case 2;;;;
+;;;;;;;;;PoC Use Case 3;;;;
+;;;;;;;;;PoC Use Case 4;;;;
+;DevOps;;;;;;;;;;PoC Use Case 1;;
+;;;;;;;;;;;PoC Use Case 2;;
+;;;;;;;;;;;PoC Use Case 3;;
+;;;;;;;;;;;PoC Use Case 4;;`;
+
+        // Parse the CSV data
+        function parseCSV(csvText) {
+            const lines = csvText.trim().split('\n');
+            const headers = lines[0].split(';').slice(2); // Skip first two empty columns
+            const weeks = lines[1].split(';').slice(2); // Skip first two empty columns
+            
+            const months = [];
+            const timeSlots = [];
+            
+            // Create time slots from headers and weeks
+            let currentMonth = '';
+            for (let i = 0; i < Math.max(headers.length, weeks.length); i++) {
+                if (headers[i] && headers[i].trim()) {
+                    currentMonth = headers[i].trim();
+                    months.push(currentMonth);
+                }
+                if (weeks[i] && weeks[i].trim()) {
+                    timeSlots.push({
+                        month: currentMonth,
+                        week: weeks[i].trim(),
+                        index: i
+                    });
+                }
+            }
+            
+            const tasks = [];
+            let currentTopic = '';
+            let currentSubtopic = '';
+            
+            for (let i = 2; i < lines.length; i++) {
+                const columns = lines[i].split(';');
+                const topicCol = columns[0];
+                const subtopicCol = columns[1];
+                
+                if (topicCol && topicCol.trim()) {
+                    currentTopic = topicCol.trim();
+                }
+                
+                if (subtopicCol && subtopicCol.trim()) {
+                    currentSubtopic = subtopicCol.trim();
+                }
+                
+                // Find tasks in the time slots
+                for (let j = 2; j < columns.length; j++) {
+                    if (columns[j] && columns[j].trim()) {
+                        const timeSlotIndex = j - 2;
+                        if (timeSlotIndex < timeSlots.length) {
+                            tasks.push({
+                                topic: currentTopic,
+                                subtopic: currentSubtopic,
+                                task: columns[j].trim(),
+                                timeSlot: timeSlots[timeSlotIndex],
+                                topicClass: currentTopic.toLowerCase().replace(/ /g, '-')
+                            });
+                        }
+                    }
+                }
+            }
+            
+            return { tasks, timeSlots, months };
+        }
+
+        const data = parseCSV(csvData);
+        console.log('Parsed data:', data);
+        console.log('Total tasks:', data.tasks.length);
+        console.log('Time slots:', data.timeSlots);
+        let filteredTasks = [...data.tasks];
+
+        // Chart dimensions
+        const margin = { top: 80, right: 20, bottom: 30, left: 300 };
+        const chartWidth = 1200;
+        const chartHeight = 600;
+        const width = chartWidth - margin.left - margin.right;
+        const height = chartHeight - margin.top - margin.bottom;
+
+        // Create SVG
+        const svg = d3.select('#gantt-chart')
+            .attr('width', chartWidth)
+            .attr('height', chartHeight);
+
+        const g = svg.append('g')
+            .attr('transform', `translate(${margin.left},${margin.top})`);
+
+        // Scales
+        const xScale = d3.scaleBand()
+            .domain(data.timeSlots.map(d => `${d.month}-${d.week}`))
+            .range([0, width])
+            .padding(0.1);
+
+        const colorScale = d3.scaleOrdinal()
+            .domain(['algorithms', 'machine-learning', 'programming-language', 'data-applications', 'operating-system', 'mathematics', 'system-design'])
+            .range(['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD', '#FDA7DF']);
+
+        function renderChart() {
+            // Clear previous chart
+            g.selectAll('*').remove();
+
+            console.log('Rendering chart with filtered tasks:', filteredTasks.length);
+            
+            if (filteredTasks.length === 0) {
+                // Show message if no data
+                g.append('text')
+                    .attr('x', width / 2)
+                    .attr('y', 100)
+                    .attr('text-anchor', 'middle')
+                    .style('font-size', '16px')
+                    .style('fill', '#666')
+                    .text('No data available for current filters');
+                return;
+            }
+
+            // Create hierarchical data structure
+            const hierarchicalData = [];
+            let currentTopic = '';
+            let currentSubtopic = '';
+            let rowIndex = 0;
+
+            filteredTasks.forEach(task => {
+                if (task.topic !== currentTopic) {
+                    // Add topic header row
+                    hierarchicalData.push({
+                        type: 'topic',
+                        content: task.topic,
+                        index: rowIndex++,
+                        indent: 0
+                    });
+                    currentTopic = task.topic;
+                    currentSubtopic = '';
+                }
+
+                if (task.subtopic !== currentSubtopic) {
+                    // Add subtopic header row
+                    hierarchicalData.push({
+                        type: 'subtopic',
+                        content: task.subtopic,
+                        index: rowIndex++,
+                        indent: 1
+                    });
+                    currentSubtopic = task.subtopic;
+                }
+
+                // Add task row
+                hierarchicalData.push({
+                    type: 'task',
+                    content: task.task,
+                    task: task,
+                    index: rowIndex++,
+                    indent: 2
+                });
+            });
+
+            // Create y scale based on hierarchical data
+            const rowHeight = 30;
+            const yScale = d3.scaleBand()
+                .domain(hierarchicalData.map(d => d.index))
+                .range([0, hierarchicalData.length * rowHeight])
+                .padding(0.05);
+
+            // Update SVG height
+            const newHeight = Math.max(chartHeight, yScale.range()[1] + margin.top + margin.bottom);
+            svg.attr('height', newHeight);
+
+            // Add grid lines
+            g.selectAll('.grid-line')
+                .data(data.timeSlots)
+                .enter()
+                .append('line')
+                .attr('class', 'grid-line')
+                .attr('x1', d => xScale(`${d.month}-${d.week}`))
+                .attr('x2', d => xScale(`${d.month}-${d.week}`))
+                .attr('y1', 0)
+                .attr('y2', yScale.range()[1]);
+
+            // Add horizontal row separators
+            g.selectAll('.row-separator')
+                .data(hierarchicalData)
+                .enter()
+                .append('line')
+                .attr('class', 'row-separator')
+                .attr('x1', -margin.left)
+                .attr('x2', width)
+                .attr('y1', d => yScale(d.index) + yScale.bandwidth())
+                .attr('y2', d => yScale(d.index) + yScale.bandwidth());
+
+            // Add month headers
+            const monthGroups = d3.group(data.timeSlots, d => d.month);
+            g.selectAll('.month-header')
+                .data(Array.from(monthGroups))
+                .enter()
+                .append('text')
+                .attr('class', 'month-header')
+                .attr('x', d => {
+                    const slots = d[1];
+                    const start = xScale(`${slots[0].month}-${slots[0].week}`);
+                    const end = xScale(`${slots[slots.length-1].month}-${slots[slots.length-1].week}`) + xScale.bandwidth();
+                    return start + (end - start) / 2;
+                })
+                .attr('y', -50)
+                .attr('text-anchor', 'middle')
+                .text(d => d[0]);
+
+            // Add week headers
+            g.selectAll('.week-header')
+                .data(data.timeSlots)
+                .enter()
+                .append('text')
+                .attr('class', 'week-header')
+                .attr('x', d => xScale(`${d.month}-${d.week}`) + xScale.bandwidth() / 2)
+                .attr('y', -25)
+                .attr('text-anchor', 'middle')
+                .text(d => d.week);
+
+            // Add row backgrounds
+            const rowGroups = g.selectAll('.row-group')
+                .data(hierarchicalData)
+                .enter()
+                .append('g')
+                .attr('class', 'row-group');
+
+            // Add label background rectangles
+            rowGroups.append('rect')
+                .attr('class', d => d.type === 'topic' ? 'topic-row' : d.type === 'subtopic' ? 'subtopic-row' : 'task-label-bg')
+                .attr('x', -margin.left)
+                .attr('y', d => yScale(d.index))
+                .attr('width', margin.left - 10)
+                .attr('height', yScale.bandwidth());
+
+            // Add labels with proper indentation
+            rowGroups.append('text')
+                .attr('class', d => d.type === 'topic' ? 'topic-label' : d.type === 'subtopic' ? 'subtopic-label' : 'task-label')
+                .attr('x', d => -margin.left + 10 + (d.indent * 20))
+                .attr('y', d => yScale(d.index) + yScale.bandwidth() / 2)
+                .attr('dy', '0.35em')
+                .text(d => d.content)
+                .style('cursor', d => d.type === 'task' ? 'pointer' : 'default');
+
+            // Add task bars (only for task rows)
+            const taskRows = rowGroups.filter(d => d.type === 'task');
+
+            taskRows.append('rect')
+                .attr('class', d => `task-bar topic-${d.task.topicClass}`)
+                .attr('x', d => xScale(`${d.task.timeSlot.month}-${d.task.timeSlot.week}`))
+                .attr('y', d => yScale(d.index))
+                .attr('width', xScale.bandwidth())
+                .attr('height', yScale.bandwidth())
+                .style('fill', d => colorScale(d.task.topicClass));
+
+            // Add task text on bars
+            taskRows.append('text')
+                .attr('class', 'task-text')
+                .attr('x', d => xScale(`${d.task.timeSlot.month}-${d.task.timeSlot.week}`) + xScale.bandwidth() / 2)
+                .attr('y', d => yScale(d.index) + yScale.bandwidth() / 2)
+                .attr('dy', '0.35em')
+                .attr('text-anchor', 'middle')
+                .text(d => d.task.task.length > 12 ? d.task.task.substring(0, 12) + '...' : d.task.task)
+                .style('font-size', '9px')
+                .style('fill', 'white');
+        }
+
+        // Filter functions
+        function applyFilters() {
+            const monthFilter = document.getElementById('monthFilter').value;
+            const weekFilter = document.getElementById('weekFilter').value;
+            const topicFilter = document.getElementById('topicFilter').value;
+            const searchFilter = document.getElementById('searchFilter').value.toLowerCase();
+
+            filteredTasks = data.tasks.filter(task => {
+                let passesFilter = true;
+
+                if (monthFilter !== 'all') {
+                    passesFilter = passesFilter && task.timeSlot.month === monthFilter;
+                }
+
+                if (weekFilter !== 'all') {
+                    passesFilter = passesFilter && task.timeSlot.week === weekFilter;
+                }
+
+                if (topicFilter !== 'all') {
+                    passesFilter = passesFilter && task.topicClass === topicFilter;
+                }
+
+                if (searchFilter) {
+                    passesFilter = passesFilter && (
+                        task.topic.toLowerCase().includes(searchFilter) ||
+                        task.subtopic.toLowerCase().includes(searchFilter) ||
+                        task.task.toLowerCase().includes(searchFilter)
+                    );
+                }
+
+                return passesFilter;
+            });
+
+            renderChart();
+        }
+
+        // Event listeners
+        document.getElementById('monthFilter').addEventListener('change', applyFilters);
+        document.getElementById('weekFilter').addEventListener('change', applyFilters);
+        document.getElementById('topicFilter').addEventListener('change', applyFilters);
+        document.getElementById('searchFilter').addEventListener('input', applyFilters);
+
+        // Initial render
+        renderChart();
+    </script>
+</body>
+</html>
